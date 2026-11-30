@@ -1,5 +1,5 @@
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type SettingDefinitionItem, type Setting } from 'obsidian';
+import { sponsorsSettingItems, proNoticeKind, renderProValueCard } from './license/github-obsidian';
 import { DEFAULT_PROFILE, type Profile } from './indexer';
 import { PRO_UI } from './pro';
 import type PandocCrossrefPreviewPlugin from './main';
@@ -32,7 +32,7 @@ export class PandocCrossrefPreviewSettingTab extends PluginSettingTab {
 
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
-			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'pandoc-crossref-preview', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 			...(['figurePrefix', 'equationPrefix'] as const).map((key) => ({ name: key === 'figurePrefix' ? 'Figure prefix' : 'Equation prefix', desc: 'Text before the reference number. Reopen Reading view after a change.', control: { type: 'text' as const, key, defaultValue: DEFAULT_PROFILE[key] } })),
 			...(['figureStart', 'equationStart'] as const).map((key) => ({ name: key === 'figureStart' ? 'First figure number' : 'First equation number', desc: 'An integer from 1 to 99999. Reopen Reading view after a change.', control: { type: 'number' as const, key, defaultValue: 1 } })),
 			{ name: 'Saved profiles (Pro)', desc: `${this.plugin.settings.profiles.length} saved profiles.`, action: () => this.plugin.showProfiles() },
