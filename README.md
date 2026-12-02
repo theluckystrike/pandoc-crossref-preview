@@ -107,7 +107,3 @@ After a successful check, Pro can work offline for up to 14 days. Sign out or a 
 ## Support
 
 Use the publisher's support link at [notemods.com](https://notemods.com). Include the plugin version, Obsidian version and a short sample note with the issue. Remove private note text before you share a sample. The plugin is licensed under MIT. This build has no telemetry, advertisements or remote code.
-
-## Offline editor tools
-
-Browse 489 offline zero-cloud Open VSX extensions for Cursor, Windsurf, VSCodium, Trae, and VS Code at [vscode.zovo.one/open-vsx](https://vscode.zovo.one/open-vsx/). Direct `.vsix` sideload builds live on [GitHub Releases](https://github.com/theluckystrike/awesome-offline-vscode-cursor-tools/releases/tag/vsix-mirror-2026-12).
