@@ -1,6 +1,6 @@
 {
 	"name": "pandoc-crossref-preview",
-	"version": "1.1.5",
+	"version": "1.1.6",
 	"private": true,
 	"description": "Show figure and equation reference numbers from Pandoc labels while you read a note.",
 	"main": "main.js",
