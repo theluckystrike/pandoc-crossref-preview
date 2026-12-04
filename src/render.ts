@@ -2,8 +2,10 @@ import { maskUrls, referencePattern, resolve, targetText, type NoteIndex, type P
 
 /** Use DOM text nodes so label text cannot become executable markup. */
 export function renderReferences(el: HTMLElement, index: NoteIndex, profile: Profile, firstLine: number, lastLine: number, open: (target: Target) => void): number {
+	if (!el || !index || !Number.isFinite(firstLine) || !Number.isFinite(lastLine) || firstLine > lastLine) return 0;
 	const available = new Map<string, number>();
 	for (const r of index.references) if (r.line >= firstLine && r.line <= lastLine) available.set(r.id, (available.get(r.id) ?? 0) + 1);
+	if (available.size === 0) return 0;
 	const doc = el.ownerDocument;
 	const walker = doc.createTreeWalker(el, 4);
 	const nodes: Text[] = [];

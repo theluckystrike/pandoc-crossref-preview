@@ -11,7 +11,7 @@ export function referencePattern(): RegExp { return new RegExp(`(^|[^\\\\\\w@:/.
 /** Inline math $...$ not after a backslash or a dollar (no lookbehind, iOS 16.3). */
 export const INLINE_MATH: Alt[] = [{ re: /\$(?:[^\s$\\]|[^\s$][^$\n]*?[^\s\\])\$(?!\d)/, notAfter: /[\\$]/ }];
 function blank(s: string): string { return s.replace(/[^\n]/g, ' '); }
-export function maskUrls(text: string): string { return text.replace(/(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S+/gi, blank); }
+export function maskUrls(text: string): string { return typeof text === 'string' && text ? text.replace(/(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S+/gi, blank) : ''; }
 
 /** Preserve offsets while hiding source that cannot supply a reference or label. */
 function maskSource(source: string): string {
@@ -43,12 +43,21 @@ function maskSource(source: string): string {
 		.replace(/<[^>\n]*>/g, blank);
 }
 
+function safeStart(value: unknown, fallback: number): number {
+	return typeof value === 'number' && Number.isFinite(value) ? Math.min(99999, Math.max(1, Math.round(value))) : fallback;
+}
+
 export function buildIndex(source: string, profile: Profile = DEFAULT_PROFILE): NoteIndex {
-	const clean = maskSource(source.replace(/\r\n/g, '\n'));
+	const raw = typeof source === 'string' ? source : '';
+	const normalized = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+	if (!normalized) return { targets: [], references: [], diagnostics: [] };
+	const clean = maskSource(normalized);
 	const lines = clean.split('\n');
 	const targets: Target[] = []; const diagnostics: Diagnostic[] = [];
 	const recognized = new Set<number>(); const math = new Set<number>();
-	let fig = profile.figureStart; let eq = profile.equationStart; let divDepth = 0;
+	let fig = safeStart(profile?.figureStart, DEFAULT_PROFILE.figureStart);
+	let eq = safeStart(profile?.equationStart, DEFAULT_PROFILE.equationStart);
+	let divDepth = 0;
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i]!.trim();
 		if (/^:{3,}/.test(line)) { if (/^:{3,}\s*$/.test(line)) divDepth = Math.max(0, divDepth - 1); else divDepth++; continue; }
@@ -99,12 +108,19 @@ export function buildIndex(source: string, profile: Profile = DEFAULT_PROFILE): 
 	return { targets, references, diagnostics };
 }
 export function resolve(index: NoteIndex, id: string): Target | null {
+	if (!index || typeof id !== 'string' || !id) return null;
 	const found = index.targets.filter((t) => t.id === id);
 	return found.length === 1 && !index.diagnostics.some((d) => d.id === id && d.kind === 'unsupported') ? found[0]! : null;
 }
-export function targetText(target: Target, profile: Profile): string { return `${target.kind === 'fig' ? profile.figurePrefix : profile.equationPrefix} ${target.number}`; }
+export function targetText(target: Target, profile: Profile): string {
+	const rawPrefix = target.kind === 'fig' ? profile?.figurePrefix : profile?.equationPrefix;
+	const fallback = target.kind === 'fig' ? DEFAULT_PROFILE.figurePrefix : DEFAULT_PROFILE.equationPrefix;
+	const labelPrefix = typeof rawPrefix === 'string' && rawPrefix.trim() ? rawPrefix.trim() : fallback;
+	return `${labelPrefix} ${target.number}`;
+}
 export function reportText(path: string, index: NoteIndex, profile: Profile): string {
-	return ['Pandoc Crossref Preview label report', `Note: ${path}`, '', ...index.targets.map((t) => `${t.id}\t${targetText(t, profile)}\tline ${t.line}`), '', ...index.diagnostics.map((d) => `${d.kind}\t${d.id}\tline ${d.line}`), '', 'Scope: standalone images and simple display equations in this note.', ''].join('\n');
+	const normalizedPath = typeof path === 'string' ? path.replace(/\\/g, '/') : '';
+	return ['Pandoc Crossref Preview label report', `Note: ${normalizedPath}`, '', ...index.targets.map((t) => `${t.id}\t${targetText(t, profile)}\tline ${t.line}`), '', ...index.diagnostics.map((d) => `${d.kind}\t${d.id}\tline ${d.line}`), '', 'Scope: standalone images and simple display equations in this note.', ''].join('\n');
 }
 
 /** Compact deterministic output for the acceptance vectors. */
